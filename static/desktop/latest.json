@@ -1,9 +1,9 @@
 {
-  "version": "4.10.2",
-  "url": "https://dl.caellab.com/file/xmuer/coding/engine/XCE-Setup-4.10.2.exe",
-  "sha256": "e47efec9bbfdd24c8fb23a6a53119c265251acdeafc665bce8eaf0564f8d2386",
-  "size": 117751976,
-  "date": "2026-11-26",
+  "version": "4.10.3",
+  "url": "https://dl.caellab.com/file/xmuer/coding/engine/XCE-Setup-4.10.3.exe",
+  "sha256": "71bd85f4f4f83bf471215b4a4abef7ab7ace7c205efa08d7f9ff02f44da623f0",
+  "size": 117754986,
+  "date": "2026-12-02",
   "notes": "https://engine.xmuer.online/desktop/changelog/",
   "page": "https://engine.xmuer.online/desktop/"
 }

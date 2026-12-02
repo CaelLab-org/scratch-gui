@@ -99,135 +99,260 @@
         opacity: 0.8;
       }
 
-      /* ---- 编辑器那张加载页：品牌版（用户 2026-10-04 要求跟桌面版启动画面同一套）
-         桌面客户端「当天第二次启动」会跳过启动画面，直接把主窗口显示出来 —— 露出来的就是这张。
-         视觉跟桌面仓库 src-main/splash.html 一致：深色品牌蓝渐变 + 点阵网格 + 圆角 logo 块弹入 +
-         呼吸光晕 + 不定态进度条。纯 CSS，不引外部资源。 */
+      /* ---- 编辑器加载页：等距积木场景（深浅色跟随主题）
+         纯 CSS + 内联 SVG，不引外部资源。桌面版的 splash.html 用同一套场景和配色。 */
       .splash-screen[data-brand="1"] {
-        background:
-          radial-gradient(circle at 50% 36%, rgba(43, 111, 236, 0.42) 0%, rgba(43, 111, 236, 0) 60%),
-          linear-gradient(135deg, #08122a 0%, #1b3d82 50%, #0c1b36 100%);
-        color: #fff;
+        --splash-bg: #f5f6f8;
+        --splash-ink: #101828;
+        --splash-muted: #5a6472;
+        --splash-faint: #98a2b3;
+        --splash-floor: #23406e;
+        --splash-floor-opacity: 0.09;
+        --splash-shadow: rgba(16, 24, 40, 0.18);
+        --splash-b1f: #2b6fec;
+        --splash-b1t: #4c97ff;
+        --splash-b1s: #1d5bd6;
+        --splash-b2f: #4c97ff;
+        --splash-b2t: #7fb0ff;
+        --splash-b2s: #2b6fec;
+        --splash-b3f: #f08c00;
+        --splash-b3t: #ffb84d;
+        --splash-b3s: #c26f00;
+        background: var(--splash-bg);
+        color: var(--splash-ink);
         font-family: "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Helvetica, Arial, sans-serif;
         gap: 0;
+        transition: opacity 0.16s ease;
+      }
+      .splash-screen[data-brand="1"][data-theme="dark"] {
+        --splash-bg: #0f1420;
+        --splash-ink: #eceff4;
+        --splash-muted: #9aa7bd;
+        --splash-faint: #64748b;
+        --splash-floor: #9cc2ff;
+        --splash-floor-opacity: 0.13;
+        --splash-shadow: rgba(0, 0, 0, 0.5);
+        --splash-b1f: #3d7bf0;
+        --splash-b1t: #6aa6ff;
+        --splash-b1s: #2a5fc4;
+        --splash-b2f: #6aa6ff;
+        --splash-b2t: #9cc2ff;
+        --splash-b2s: #3d7bf0;
+        --splash-b3f: #f79a1f;
+        --splash-b3t: #ffc266;
+        --splash-b3s: #cc7a00;
       }
       /* 收场：淡出之后才撤掉 —— 别在眼前「啪」一下没了（ZCode 的退场是 0.16s）。
          淡出期间不许挡住底下的编辑器点按。 */
-      .splash-screen.splash-gone {
+      .splash-screen[data-brand="1"].splash-gone {
         opacity: 0;
         pointer-events: none;
       }
-      .splash-screen[data-brand="1"] {
-        transition: opacity 0.16s ease;
-      }
-      .splash-screen[data-brand="1"]::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background-image: radial-gradient(rgba(255, 255, 255, 0.10) 1px, transparent 1px);
-        background-size: 18px 18px;
-        -webkit-mask-image: radial-gradient(circle at 50% 40%, #000 0%, transparent 70%);
-        mask-image: radial-gradient(circle at 50% 40%, #000 0%, transparent 70%);
-      }
-      .splash-screen[data-brand="1"].splash-gone {
-        opacity: 0;
+      .splash-brand {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
       }
       .splash-brand > * {
-        position: relative;
         max-width: none;
       }
-      .splash-logo {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 84px;
-        height: 84px;
-        margin: 0 auto;
-        border-radius: 22px;
-        background: linear-gradient(160deg, rgba(76, 151, 255, 0.26), rgba(43, 111, 236, 0.10));
-        color: #9cc2ff;
+      /* 两边的浮空积木：屏幕够宽才摆，窄屏 / 小屏直接不渲染（display:none） */
+      .splash-side {
+        display: none;
+        position: absolute;
+        pointer-events: none;
+      }
+      .splash-side svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      .splash-side-left {
+        top: 52px;
+        right: calc(50% + 132px);
+        width: 76px;
+        height: 57px;
         opacity: 0;
-        transform: scale(0.72);
-        /* 抄 ZCode 的弹入（0.72s cubic-bezier(.22,1,.36,1)，先冲过一点再收回） */
-        animation: splash-pop 0.66s cubic-bezier(0.22, 1, 0.36, 1) forwards,
-          splash-glow 2.6s ease-in-out 0.66s infinite;
+        animation: splash-side-left 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.5s forwards;
       }
-      @keyframes splash-pop {
-        0% { opacity: 0; transform: scale(0.72); }
-        38% { opacity: 1; transform: scale(1.045); }
-        58% { transform: scale(0.985); }
-        76% { transform: scale(1.008); }
-        100% { opacity: 1; transform: scale(1); }
+      .splash-side-right {
+        top: 96px;
+        left: calc(50% + 132px);
+        width: 52px;
+        height: 52px;
+        opacity: 0;
+        animation: splash-side-right 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.62s forwards;
       }
-      @keyframes splash-glow {
-        0%, 100% { box-shadow: 0 0 22px rgba(43, 111, 236, 0.45); }
-        50% { box-shadow: 0 0 40px rgba(76, 151, 255, 0.70); }
+      .splash-side .splash-side-float {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: splash-side-float 9s ease-in-out -1.5s infinite;
       }
-      .splash-title {
-        margin-top: 18px;
-        font-size: 19px;
+      .splash-side-right .splash-side-float {
+        animation-duration: 11s;
+        animation-delay: -4s;
+      }
+      .splash-side-left .side-front { fill: var(--splash-b2f); }
+      .splash-side-left .side-top { fill: var(--splash-b2t); }
+      .splash-side-left .side-side { fill: var(--splash-b2s); }
+      .splash-side-right .side-front { fill: var(--splash-b1f); }
+      .splash-side-right .side-top { fill: var(--splash-b1t); }
+      .splash-side-right .side-side { fill: var(--splash-b1s); }
+      .splash-side .side-bar { fill: rgba(255, 255, 255, 0.85); }
+      @keyframes splash-side-left {
+        from { opacity: 0; transform: translateX(-16px) rotate(-9deg); }
+        to { opacity: 1; transform: translateX(0) rotate(-5deg); }
+      }
+      @keyframes splash-side-right {
+        from { opacity: 0; transform: translateX(16px) rotate(9deg); }
+        to { opacity: 1; transform: translateX(0) rotate(4deg); }
+      }
+      @keyframes splash-side-float {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-3px); }
+      }
+      @media (min-width: 900px) and (min-height: 480px) {
+        .splash-side { display: block; }
+      }
+      .splash-scene {
+        width: 232px;
+        height: 194px;
+        overflow: visible;
+      }
+      .splash-scene .splash-glow,
+      .splash-scene .splash-floor,
+      .splash-scene .splash-shadow {
+        opacity: 0;
+        animation: splash-fade 0.7s ease 0.08s forwards;
+      }
+      .splash-scene .splash-floor {
+        color: var(--splash-floor);
+        stroke-opacity: var(--splash-floor-opacity);
+      }
+      .splash-scene .splash-shadow {
+        fill: var(--splash-shadow);
+      }
+      .splash-scene .splash-blk {
+        opacity: 0;
+      }
+      .splash-scene .splash-b1 {
+        animation: splash-block-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.12s forwards;
+      }
+      .splash-scene .splash-b2 {
+        animation: splash-block-drop 0.46s cubic-bezier(0.22, 1, 0.36, 1) 0.26s forwards;
+      }
+      .splash-scene .splash-b3 {
+        animation: splash-block-drop 0.46s cubic-bezier(0.22, 1, 0.36, 1) 0.4s forwards;
+      }
+      .splash-scene .splash-stack {
+        animation: splash-float 8s ease-in-out 1.2s infinite;
+      }
+      .splash-scene .splash-bar {
+        fill: rgba(255, 255, 255, 0.85);
+      }
+      .splash-scene .splash-b1 .splash-front,
+      .splash-scene .splash-b1 .splash-bump {
+        fill: var(--splash-b1f);
+      }
+      .splash-scene .splash-b1 .splash-top,
+      .splash-scene .splash-b1 .splash-bump-top {
+        fill: var(--splash-b1t);
+      }
+      .splash-scene .splash-b1 .splash-side {
+        fill: var(--splash-b1s);
+      }
+      .splash-scene .splash-b2 .splash-front,
+      .splash-scene .splash-b2 .splash-bump {
+        fill: var(--splash-b2f);
+      }
+      .splash-scene .splash-b2 .splash-top,
+      .splash-scene .splash-b2 .splash-bump-top {
+        fill: var(--splash-b2t);
+      }
+      .splash-scene .splash-b2 .splash-side {
+        fill: var(--splash-b2s);
+      }
+      .splash-scene .splash-b3 .splash-front,
+      .splash-scene .splash-b3 .splash-bump {
+        fill: var(--splash-b3f);
+      }
+      .splash-scene .splash-b3 .splash-top,
+      .splash-scene .splash-b3 .splash-bump-top {
+        fill: var(--splash-b3t);
+      }
+      .splash-scene .splash-b3 .splash-side {
+        fill: var(--splash-b3s);
+      }
+      .splash-scene .splash-sparkle {
+        fill: #f08c00;
+        opacity: 0;
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: splash-spark 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.64s forwards;
+      }
+      .splash-brand .splash-title {
+        margin-top: 6px;
+        font-size: 18px;
         font-weight: 600;
-        letter-spacing: 0.3px;
+        letter-spacing: 0.01em;
         opacity: 0;
-        animation: splash-rise 0.5s ease-out 0.16s forwards;
+        animation: splash-rise 0.45s ease 0.62s forwards;
       }
-      .splash-title span {
-        color: #7fb0ff;
-        font-weight: 700;
-      }
-      .splash-note {
+      .splash-brand .splash-note {
         margin-top: 7px;
-        color: rgba(255, 255, 255, 0.66);
+        color: var(--splash-muted);
         font-size: 12px;
         opacity: 0;
-        animation: splash-rise 0.5s ease-out 0.24s forwards;
+        animation: splash-rise 0.45s ease 0.7s forwards;
+      }
+      @keyframes splash-fade {
+        to { opacity: 1; }
+      }
+      @keyframes splash-block-rise {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes splash-block-drop {
+        from { opacity: 0; transform: translateY(-16px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes splash-float {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-2px); }
+      }
+      @keyframes splash-spark {
+        0% { opacity: 0; transform: scale(0.3) rotate(0deg); }
+        60% { opacity: 1; transform: scale(1.15) rotate(16deg); }
+        100% { opacity: 1; transform: scale(1) rotate(0deg); }
       }
       @keyframes splash-rise {
         from { opacity: 0; transform: translateY(6px); }
         to { opacity: 1; transform: translateY(0); }
       }
-      /* 不定态进度条：不写百分比，免得假装知道还要多久 */
-      .splash-progress {
-        position: absolute;
-        left: 50%;
-        bottom: 30px;
-        width: 164px;
-        height: 3px;
-        border-radius: 999px;
-        overflow: hidden;
-        background: rgba(255, 255, 255, 0.13);
-        transform: translateX(-50%);
-      }
-      .splash-progress::after {
-        content: "";
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 42%;
-        height: 100%;
-        border-radius: 999px;
-        background: linear-gradient(90deg, rgba(43, 111, 236, 0), #4c97ff, rgba(43, 111, 236, 0));
-        animation: splash-slide 1.35s ease-in-out infinite;
-      }
-      @keyframes splash-slide {
-        0% { transform: translateX(-105%); }
-        100% { transform: translateX(340%); }
-      }
       /* 系统设了「减少动态效果」就全关，静止的界面照样看得懂 */
       @media (prefers-reduced-motion: reduce) {
-        .splash-logo, .splash-title, .splash-note {
+        .splash-brand .splash-title,
+        .splash-brand .splash-note,
+        .splash-scene .splash-glow,
+        .splash-scene .splash-floor,
+        .splash-scene .splash-shadow,
+        .splash-scene .splash-blk,
+        .splash-scene .splash-sparkle,
+        .splash-side,
+        .splash-side .splash-side-float {
           animation: none;
           opacity: 1;
           transform: none;
         }
-        .splash-progress::after {
+        .splash-scene .splash-stack {
           animation: none;
-          left: 29%;
         }
       }
-      /* 报错那几行在深底上也得看得清 */
+      /* 报错那几行在浅底 / 深底上都得看得清 */
       .splash-screen[data-brand="1"] .splash-error-title a {
-        color: #9cc2ff;
+        color: var(--splash-b1f);
       }
     </style>
   </head>
@@ -261,17 +386,85 @@
            改这个文件注意：这是 lodash 模板，正文里不能出现任何 EJS 的尖括号百分号标记，
            连注释里都不行 —— 写字面量会把模板编译搞挂（html-webpack-plugin 报 SyntaxError）。 -->
       <div class="splash-brand">
-        <div class="splash-logo">
-          <svg aria-hidden="true" height="50" viewBox="0 0 24 24" width="50">
-            <path d="M12 2.2 20.7 7.1v9.8L12 21.8 3.3 16.9V7.1z" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="0.9"/>
-            <path d="M12 7.1 16.7 9.8v5.4L12 17.9 7.3 15.2V9.8z" fill="currentColor" opacity="0.32"/>
-            <path d="M12 9.4l3.1 1.8v3.5L12 16.5l-3.1-1.8V11.2z" fill="currentColor" opacity="0.55"/>
+        <div class="splash-side splash-side-left" aria-hidden="true">
+          <svg viewBox="0 0 96 72">
+            <g class="splash-side-float">
+              <path class="side-top" d="M16 40 26 33 90 33 80 40Z"/>
+              <path class="side-side" d="M80 40 90 33 90 53 80 60Z"/>
+              <path class="side-top" d="M27 40 32 36 44 36 39 40Z"/>
+              <rect class="side-front" x="27" y="37" width="12" height="6" rx="1.5"/>
+              <rect class="side-front" x="16" y="40" width="64" height="20" rx="4"/>
+              <rect class="side-bar" x="26" y="46" width="22" height="3" rx="1.5"/>
+              <rect class="side-bar" x="51" y="46" width="12" height="3" rx="1.5" opacity="0.62"/>
+              <rect class="side-bar" x="26" y="52" width="16" height="3" rx="1.5" opacity="0.38"/>
+            </g>
           </svg>
         </div>
+        <div class="splash-side splash-side-right" aria-hidden="true">
+          <svg viewBox="0 0 64 64">
+            <g class="splash-side-float">
+              <path class="side-top" d="M8 26 18 18 44 18 34 26Z"/>
+              <path class="side-side" d="M34 26 44 18 44 44 34 52Z"/>
+              <rect class="side-front" x="8" y="26" width="26" height="26" rx="3"/>
+              <rect class="side-bar" x="14" y="36" width="14" height="3" rx="1.5"/>
+              <rect class="side-bar" x="14" y="42" width="9" height="3" rx="1.5" opacity="0.55"/>
+            </g>
+          </svg>
+        </div>
+        <svg class="splash-scene" viewBox="0 0 240 200" aria-hidden="true">
+          <defs>
+            <radialGradient id="splash-glow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#2b6fec" stop-opacity="0.16"/>
+              <stop offset="100%" stop-color="#2b6fec" stop-opacity="0"/>
+            </radialGradient>
+            <filter id="splash-blur" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="7"/>
+            </filter>
+          </defs>
+          <circle class="splash-glow" cx="112" cy="100" r="108" fill="url(#splash-glow)"/>
+          <g class="splash-floor" fill="none" stroke="currentColor" stroke-width="1">
+            <path d="M112 130 212 160 112 190 12 160Z"/>
+            <path d="M87 137.5 187 167.5M62 145 162 175M37 152.5 137 182.5"/>
+            <path d="M37 167.5 137 137.5M62 175 162 145M87 182.5 187 152.5"/>
+          </g>
+          <ellipse class="splash-shadow" cx="112" cy="158" rx="64" ry="8" filter="url(#splash-blur)"/>
+          <g class="splash-stack">
+            <g class="splash-blk splash-b1">
+              <path class="splash-top" d="M44 118 60 108 180 108 164 118Z"/>
+              <path class="splash-side" d="M164 118 180 108 180 140 164 150Z"/>
+              <path class="splash-bump-top" d="M62 118 70 112 88 112 80 118Z"/>
+              <rect class="splash-bump" x="62" y="114" width="18" height="8" rx="2"/>
+              <rect class="splash-front" x="44" y="118" width="120" height="32" rx="6"/>
+              <rect class="splash-bar" x="58" y="127" width="40" height="4" rx="2"/>
+              <rect class="splash-bar" x="102" y="127" width="22" height="4" rx="2" opacity="0.62"/>
+              <rect class="splash-bar" x="58" y="136" width="28" height="4" rx="2" opacity="0.38"/>
+            </g>
+            <g class="splash-blk splash-b2">
+              <path class="splash-top" d="M44 84 60 74 180 74 164 84Z"/>
+              <path class="splash-side" d="M164 84 180 74 180 106 164 116Z"/>
+              <path class="splash-bump-top" d="M62 84 70 78 88 78 80 84Z"/>
+              <rect class="splash-bump" x="62" y="80" width="18" height="8" rx="2"/>
+              <rect class="splash-front" x="44" y="84" width="120" height="32" rx="6"/>
+              <rect class="splash-bar" x="58" y="93" width="32" height="4" rx="2"/>
+              <rect class="splash-bar" x="94" y="93" width="26" height="4" rx="2" opacity="0.62"/>
+              <rect class="splash-bar" x="58" y="102" width="20" height="4" rx="2" opacity="0.38"/>
+            </g>
+            <g class="splash-blk splash-b3">
+              <path class="splash-top" d="M44 50 60 40 152 40 136 50Z"/>
+              <path class="splash-side" d="M136 50 152 40 152 72 136 82Z"/>
+              <path class="splash-bump-top" d="M62 50 70 44 86 44 78 50Z"/>
+              <rect class="splash-bump" x="62" y="46" width="16" height="8" rx="2"/>
+              <rect class="splash-front" x="44" y="50" width="92" height="32" rx="6"/>
+              <rect class="splash-bar" x="58" y="59" width="34" height="4" rx="2"/>
+              <rect class="splash-bar" x="96" y="59" width="16" height="4" rx="2" opacity="0.62"/>
+              <rect class="splash-bar" x="58" y="68" width="22" height="4" rx="2" opacity="0.38"/>
+            </g>
+          </g>
+          <path class="splash-sparkle" d="M176 25Q176 34 185 34 176 34 176 43 176 34 167 34 176 34 176 25Z"/>
+        </svg>
         <div class="splash-title"><%= htmlWebpackPlugin.options.APP_NAME %></div>
         <div class="splash-note">正在载入编辑器…</div>
       </div>
-      <div class="splash-progress"></div>
       <% } else { %>
       <div class="splash-spinner"></div>
       <% } %>
@@ -319,9 +512,9 @@
 
         var splash = document.querySelector('.splash-waiting-for-js');
         <% if (htmlWebpackPlugin.options.isEditor) { %>
-        // 编辑器那张加载页是品牌版：渐变和前景色都在 CSS 里，不按主题改底色
-        // （深色品牌蓝在两个主题下都成立，也跟桌面版的启动画面一模一样）。
+        // 编辑器加载页跟随用户主题，浅色下不会先闪一块深色再进编辑器。
         splash.setAttribute('data-brand', '1');
+        splash.setAttribute('data-theme', theme);
         <% } else { %>
         splash.setAttribute('data-theme', theme);
         if (theme !== 'dark') {
