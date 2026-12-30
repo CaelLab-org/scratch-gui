@@ -2770,7 +2770,8 @@ const SettingsView = ({draft, setDraft, onClose, onSave, onClearAll, initialSect
                             <input
                                 className={styles.fieldInput}
                                 onChange={e => {
-                                    setDraft(prev => ({...prev, searchApiKey: e.target.value}));
+                                    const value = e.target.value;
+                                    setDraft(prev => ({...prev, searchApiKey: value}));
                                 }}
                                 placeholder="cls_..."
                                 type="password"
