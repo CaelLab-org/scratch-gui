@@ -2764,6 +2764,27 @@ const SettingsView = ({draft, setDraft, onClose, onSave, onClearAll, initialSect
                                 </select>
                             </label>
                         ) : null}
+
+                        <label className={styles.field}>
+                            <span className={styles.fieldLabel}>CaelLabSearch API Key</span>
+                            <input
+                                className={styles.fieldInput}
+                                onChange={e => {
+                                    setDraft(prev => ({...prev, searchApiKey: e.target.value}));
+                                }}
+                                placeholder="cls_..."
+                                type="password"
+                                value={draft.searchApiKey || ''}
+                            />
+                            <span className={styles.fieldNote}>
+                                「搜索网络」工具用这把 Key 调 CaelLabSearch 开放平台，扣 CaelLabSearch 余额；
+                                到 <a
+                                    href="https://platform.caellab.click/console/keys"
+                                    rel="noreferrer"
+                                    target="_blank"
+                                >platform.caellab.click</a> 创建。只存在这台机器上。
+                            </span>
+                        </label>
                     </React.Fragment>
                 ) : (
                     <React.Fragment>

@@ -7,24 +7,24 @@
  */
 
 /**
- * `xce_search` 的实现：用 CaelLabSearch（caellab.click）的公开搜索接口搜网络。
+ * `xce_search` 的实现：用 CaelLabSearch 开放平台（platform.caellab.click）搜网络。
  *
  * 设计上的几条硬决定：
- *   - **只走 CaelLabSearch**，不接别的搜索服务（用户定的）。接口是公开只读的
- *     `GET /api/search.php?q=<词>`，回 JSON（Meili 的结果 + 站点名 + 安全搜索状态），
- *     每页正好 10 条（站点那边 `site.per_page = 10`）。
+ *   - **只走 CaelLabSearch**，不接别的搜索服务（用户定的）。接口是
+ *     `GET https://platform.caellab.click/api/v1/search?q=<词>`，要带 API Key；Key 在 XCE
+ *     设置里填，存在浏览器本地（和模型密钥同一张表）。
  *   - **10 条 / 标题 ≤60 字 / 摘要 ≤2000 字**（用户定的）：结果要能整段进模型上下文，
  *     不能因为一页内容把窗口撑爆。这两个上限是够用就行的护栏，不是精确排版。
  *   - **顶行必须写清「From CaelLabSearch」和结果页地址**（用户定的）：模型转述给用户时
  *     才带得上来源，用户也能自己点开看全部结果。搜索结果**不是模型的记忆**，这句话也得说。
- *   - **失败一律说实情**：限流、接口报错、跨域被拒各有各的话，绝不返回空列表假装「没搜到」。
- *     跨域那条是现实约束（同 online.js 的注释）：目标接口如果不回 CORS 头，浏览器就会
- *     拦下响应，代码绕不过 —— 这时候要如实告诉用户，让他自己去 caellab.click 搜。
+ *   - **失败一律说实情**：限流、接口报错、Key 失效、余额不足、跨域被拒各有各的话，
+ *     绝不返回空列表假装「没搜到」。
  */
 
 import {decodeEntities} from './online.js';
+import {loadProviderKey, SEARCH_KEY_PROVIDER} from './settings.js';
 
-export const SEARCH_ENDPOINT = 'https://caellab.click/api/search.php';
+export const SEARCH_ENDPOINT = 'https://platform.caellab.click/api/v1/search';
 export const SEARCH_BASE = 'https://caellab.click';
 export const MAX_RESULTS = 10;
 export const TITLE_CAP = 60;
@@ -107,9 +107,18 @@ export const formatSearchResult = payload => {
  * @param {object} opts {signal, timeoutMs, fetchImpl}
  * @returns {Promise<{content: string}>} content 给模型看的文本
  */
-export const searchCaelLab = async (query, {signal, timeoutMs = DEFAULT_TIMEOUT_MS, fetchImpl} = {}) => {
+export const searchCaelLab = async (query, {signal, timeoutMs = DEFAULT_TIMEOUT_MS, fetchImpl, apiKey} = {}) => {
     const q = String(query === void 0 || query === null ? '' : query).trim();
     if (!q) throw new Error('What should I search for? Give me a keyword.');
+
+    const key = String(apiKey || loadProviderKey(SEARCH_KEY_PROVIDER) || '').trim();
+    if (!key) {
+        throw new Error(
+            'CaelLabSearch needs an API Key. Open XCE Settings -> Model & keys and fill in ' +
+            '"CaelLabSearch API Key"; create one at https://platform.caellab.click/console/keys. ' +
+            'After that, search again.'
+        );
+    }
 
     const doFetch = fetchImpl || fetch;
     const controller = new AbortController();
@@ -121,7 +130,10 @@ export const searchCaelLab = async (query, {signal, timeoutMs = DEFAULT_TIMEOUT_
 
     let response;
     try {
-        response = await doFetch(`${SEARCH_ENDPOINT}?q=${encodeURIComponent(q)}`, {signal: controller.signal});
+        response = await doFetch(`${SEARCH_ENDPOINT}?q=${encodeURIComponent(q)}`, {
+            signal: controller.signal,
+            headers: {Authorization: `Bearer ${key}`}
+        });
     } catch (fetchError) {
         clearTimeout(timer);
         if (signal && signal.aborted) throw new Error('The search was interrupted by the user.');
@@ -130,20 +142,32 @@ export const searchCaelLab = async (query, {signal, timeoutMs = DEFAULT_TIMEOUT_
         }
         throw new Error(
             `Could not reach CaelLabSearch (${fetchError.message}). The usual cause is CORS: the browser ` +
-            `does not allow this page to read caellab.click's response. Do not stop at the failure — retry, ` +
-            `try different keywords, or read a page whose URL you already know with xce_read_online. If ` +
-            `nothing works, answer from your own knowledge and label it as yours (not a fresh search), and ` +
-            `only as a last resort point the user at https://caellab.click/. Never invent content from memory.`
+            `does not allow this page to read platform.caellab.click's response. Do not stop at the failure — ` +
+            `retry, try different keywords, or read a page whose URL you already know with xce_read_online. ` +
+            `If nothing works, answer from your own knowledge and label it as yours (not a fresh search), ` +
+            `and only as a last resort point the user at https://caellab.click/. Never invent content from memory.`
         );
     }
     clearTimeout(timer);
 
-    // 限流是接口的正常回话（90/分/IP），不是故障 —— 让模型等一下再试，别报成「坏了」
+    // 限流是接口的正常回话，不是故障 —— 让模型等一下再试，别报成「坏了」
     if (response.status === 429) {
         const after = response.headers && response.headers.get ? response.headers.get('Retry-After') : '';
         throw new Error(
             `CaelLabSearch is busy right now (rate limited${after ? `, recovers in about ${after}s` : ''}). ` +
             `Try again in a moment, or answer another part of the user's message first.`
+        );
+    }
+    if (response.status === 401) {
+        throw new Error(
+            'CaelLabSearch rejected the API Key. Open XCE Settings -> Model & keys and update ' +
+            '"CaelLabSearch API Key" (the old key may have been revoked).'
+        );
+    }
+    if (response.status === 402) {
+        throw new Error(
+            'CaelLabSearch balance is used up. Recharge at https://platform.caellab.click/console/billing, ' +
+            'then try the search again.'
         );
     }
     if (!response.ok) throw new Error(`CaelLabSearch returned HTTP ${response.status}.`);

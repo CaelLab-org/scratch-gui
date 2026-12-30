@@ -2313,7 +2313,9 @@ ${notes.map(note => `:: note ${note.id}\n${note.text}`).join('\n\n')}`;
                 'The result begins with the result page URL and states that the results come from ' +
                 'CaelLabSearch; keep that attribution when you tell the user where something came from, and ' +
                 'give them the URL so they can see the full list.\n' +
-                'It returns snippets only, so to read a whole page pass its URL to xce_read_online.',
+                'It returns snippets only, so to read a whole page pass its URL to xce_read_online.\n' +
+                'It uses the CaelLabSearch API Key from XCE Settings -> Model & keys; if the key is missing ' +
+                'or rejected, tell the user to update it there.',
             readOnly: true,
             inputSchema: {
                 type: 'object',

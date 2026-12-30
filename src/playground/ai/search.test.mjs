@@ -22,6 +22,12 @@ const check = (label, condition, detail) => {
 
 const originalFetch = globalThis.fetch;
 const okResponse = payload => ({ok: true, status: 200, json: async () => payload});
+const FAKE_KEY = 'cls_test_key';
+globalThis.localStorage = {
+    getItem: key => key === 'xce_ai_keys' ? JSON.stringify({caellabsearch: FAKE_KEY}) : null,
+    setItem: () => {},
+    removeItem: () => {}
+};
 
 // 真的接口长这样（2026-10-04 抓的 TurboWarp 响应，砍到 2 条）
 const SAMPLE = {
@@ -117,10 +123,15 @@ const SAMPLE = {
 }
 
 // ---------- 4. 成功链路：真 fetch 形状 ----------
-globalThis.fetch = async () => okResponse(SAMPLE);
+let seenAuth = '';
+globalThis.fetch = async (url, options) => {
+    seenAuth = options && options.headers ? options.headers.Authorization : '';
+    return okResponse(SAMPLE);
+};
 try {
     const out = await searchCaelLab('TurboWarp');
     check('searchCaelLab 成功时给 {content}', typeof out.content === 'string' && out.content.includes('CaelLabSearch'));
+    check('请求带 CaelLabSearch API Key', seenAuth === `Bearer ${FAKE_KEY}`, seenAuth);
 } finally {
     globalThis.fetch = originalFetch;
 }

@@ -31,6 +31,7 @@ import {clampMaxSteps} from './loop.js';
 const COOKIE_NAME = 'xce_ai_model';
 const MODELS_KEY = 'xce_ai_models';
 const KEYS_KEY = 'xce_ai_keys';
+export const SEARCH_KEY_PROVIDER = 'caellabsearch';
 const USER_PROMPT_KEY = 'xce_ai_prompt';
 // 「工具调用要不要先问你」：只在选了「每次确认」时才写这一格（见 loadPermissionMode）
 const PERMISSION_KEY = 'xce_ai_permission';
@@ -282,6 +283,7 @@ export const defaultSettingsFor = providerId => {
         modelId: first ? first.id : '',
         models: cached,
         apiKey: loadProviderKey(provider.id),
+        searchApiKey: loadProviderKey(SEARCH_KEY_PROVIDER),
         effort: defaultEffort(provider.id, first)
     };
 };
@@ -328,6 +330,7 @@ export const loadSettings = () => {
             modelId: model ? model.id : '',
             models,
             apiKey: loadProviderKey(providerId),
+            searchApiKey: loadProviderKey(SEARCH_KEY_PROVIDER),
             effort: parsed.effort || defaultEffort(providerId, model),
             // 用户自定义的限额（数字），没存过就是 undefined = 自动
             contextWindow: Number(parsed.contextWindow) > 0 ? Number(parsed.contextWindow) : void 0,
@@ -349,6 +352,7 @@ export const saveSettings = settings => {
     if (Number(settings.maxSteps) > 0) limits.maxSteps = clampMaxSteps(settings.maxSteps);
     // 密钥按供应商 id 进密钥表，设置本体不带它（切供应商时各自恢复自己那把）
     saveProviderKey(settings.providerId, (settings.apiKey || '').trim());
+    saveProviderKey(SEARCH_KEY_PROVIDER, (settings.searchApiKey || '').trim());
     writeRawSettings(JSON.stringify({
         providerId: settings.providerId,
         baseUrl: settings.baseUrl,
